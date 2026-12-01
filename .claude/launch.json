@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "city-extruder", "runtimeExecutable": "python3", "runtimeArgs": [".claude/serve.py", "8418"], "port": 8418 }
+  ]
+}

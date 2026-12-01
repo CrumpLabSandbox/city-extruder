@@ -1,12 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>city-extruder</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>City Extruder</title>
+<meta name="description" content="An endless, procedurally drawn ink city whose buildings rise, sink and occasionally turn into something else.">
+<style>
+  html, body { margin: 0; height: 100%; background: #ece3cf; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  body.idle { cursor: none; }
+  #hint { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); font: 13px/1.4 ui-monospace, Menlo, monospace; color: #1b2232; background: rgba(236,227,207,.86); border: 1px solid #1b2232; padding: 6px 12px; letter-spacing: .04em; transition: opacity 1.5s; pointer-events: none; max-width: 84vw; text-align: center; }
+  #hint.gone { opacity: 0; }
+</style>
 </head>
 <body>
-  <h1>city-extruder</h1>
-  <p>Coming soon.</p>
+<canvas id="c"></canvas>
+<div id="hint">F fullscreen · space pause · [ ] speed · N new city</div>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
