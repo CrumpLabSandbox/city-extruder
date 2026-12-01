@@ -14,6 +14,8 @@
   #bar.gone button { pointer-events: none; }
   #bar button { pointer-events: auto; font: 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: #1b2232; background: rgba(236,227,207,.92); border: 1.5px solid #1b2232; border-radius: 0; padding: 0 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #bar button:active { background: #1b2232; color: #ece3cf; }
+  #bar .ih-badge > button { border-radius: 0; border: 1.5px solid #1b2232; padding: 0 14px 0 8px; }
+  #bar .ih-pop { pointer-events: auto; position: fixed; left: 50%; right: auto; top: auto; bottom: calc(5vh + env(safe-area-inset-bottom) + 64px); transform: translateX(-50%); background: #ece3cf; color: #1b2232; border: 1.5px solid #1b2232; border-radius: 0; font: 13px/1.4 ui-monospace, Menlo, monospace; max-height: 70vh; overflow: auto; --ih-cut: #ece3cf; }
   #bar kbd { font: inherit; opacity: .5; margin-left: 6px; }
   @media (pointer: coarse) { #bar kbd { display: none; } #bar button { font-size: 15px; min-height: 48px; padding: 0 16px; } }
 </style>
@@ -26,8 +28,10 @@
   <button data-act="faster">Faster<kbd>]</kbd></button>
   <button data-act="new">New city<kbd>N</kbd></button>
   <button data-act="vary">Variety: more<kbd>V</kbd></button>
+  <span id="hands-slot"></span>
   <button data-act="full">Fullscreen<kbd>F</kbd></button>
 </div>
+<script src="js/vendor/invisible-hands.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

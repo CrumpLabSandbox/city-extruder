@@ -28,6 +28,22 @@ With **Variety: more** (the default) every city rolls its own character, pencill
 
 **Variety: less** gives the same baseline city character for every seed.
 
+## Invisible Hands
+
+The **Hands** button joins an [Invisible Hands](https://github.com/samuelling/InvisibleHands) room (Sam Ling's protocol, `js/vendor/invisible-hands.js`, copied unchanged from MEGA·CV), so other apps, MEGA·CV's Hands module for one, can play the city. Opening the page with `?room=<code>` joins that room, and the room carries over when you press New city. While linked, the page holds a WebSocket to Sam's relay, `invisible-hands.samuelling.workers.dev`. Nothing connects until you start or join a room.
+
+Controls it exposes (all 0 to 1):
+
+- `speed` time speed, `drift` camera drift speed, `heading` camera heading, `zoom`
+- `height` scales every building's height, `pulse` (trigger) makes the whole city dip and spring back
+- `wild` scales how far transformations unfold, `bloom` forces every transforming building to rise and transform at once
+- `ink` line weight
+- `pause` (toggle), `new` (trigger) a new city
+
+It publishes `skyline` (mean building height in view), `wildness` (how unfolded the transformations in view are) and `wave` (a slow sine).
+
+Embedding: `window.cityExtruder` exposes `canvas`, `controls`, `set(id, value)`, `get(id)`, `measure()`, `pause()` and `newCity()`. A page on the same origin, such as MEGA·CV on `crumplabsandbox.github.io`, can iframe `?ui=0` and read that canvas each frame as a texture. Any page can drive it with `frame.contentWindow.postMessage({ cityExtruder: { set: { height: 0.4 } } }, '*')`.
+
 ## What's in it
 
 About 40 building types. The first set: setback towers, gabled houses, sawtooth factories, round towers, gas holders, pagodas, clock towers, chimney works, construction sites, radio masts, water towers, stadiums, shrines, parks. The second set draws on Showa-era Tokyo and Expo '70: bathhouses with tall chimneys, danchi apartment slabs with washing lines, department stores with rooftop Ferris wheels and ad balloons, fire watchtowers, signboard buildings, capsule towers, vaulted arcades, castle keeps, lighthouses, big tops, grain silos, cooling towers, spiral ramp towers, buildings on stilts, twin towers with skybridges, ziggurats, accordion and chest-of-drawers towers, spheres on stems, space-frame roofs, sandlot ball fields.
@@ -49,6 +65,7 @@ About 40 building types. The first set: setback towers, gabled houses, sawtooth 
 - `?only=dragon` force one transformation (any name from the list above)
 - `?kind=capsule` force one building type wherever it fits: sento, danchi, depato, yagura, capsule, arcade, ferris, silos, kanban, castle, lighthouse, circus, spiral, stilts, twin, zig, cooling, field, slabs, drawers, geodome, spaceframe
 - `?ui=0` hides the button bar
+- `?room=<code>` joins an Invisible Hands room
 
 ## How it works
 

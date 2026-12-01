@@ -25,6 +25,10 @@ export function life(b, t) {
     const r = b.rise, e = p < r ? p / r : p < r + b.duty ? 1 : p < 2 * r + b.duty ? 1 - (p - r - b.duty) / r : 0;
     b.h = b.lo + (1 - b.lo) * ease(e); b.wv = 0;
   }
+  const L = R.live, S = R.stat;
+  if (b.wild) { b.wv *= L.wild; if (L.bloom > 0) { b.h = Math.max(b.h, L.bloom); b.wv = Math.max(b.wv, L.bloom); } S.w += b.wv; S.nw++; }
+  b.h *= L.height * (1 - 0.4 * L.bump);
+  S.h += b.h; S.n++;
 }
 
 export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {

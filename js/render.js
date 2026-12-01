@@ -8,6 +8,8 @@ export const R = {
   t: 0, lw: 1, ls: 0, ky: 1,
   ink: '#1b2232', paper: '#ece3cf', wash: 'rgba(88,122,166,.30)', wash2: 'rgba(88,122,166,.15)', red: '#c5452d',
   pat: {}, overlay: [], seed: 1, wildP: 0.085, only: null, onlyKind: null, ch: null, zoom: 1,
+  // live controls (Invisible Hands, embed API): multipliers on top of the city's own behaviour
+  live: { height: 1, wild: 1, bloom: 0, bump: 0, ink: 1 }, stat: { h: 0, n: 0, w: 0, nw: 0 },
 };
 
 const JIT = new Float32Array(1024);
@@ -23,7 +25,7 @@ export function setCamera() {
   r.Y0 = r.py - (r.camH * r.F) / r.vF;
   r.ox = r.px + r.pw / 2;
   r.u = r.F / r.D / 3.3;
-  r.lw = Math.max(0.8, 1.05 * r.u);
+  r.lw = Math.max(0.8, 1.05 * r.u) * r.live.ink;
 }
 
 export function buildPatterns() {

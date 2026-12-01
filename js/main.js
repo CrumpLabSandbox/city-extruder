@@ -71,6 +71,8 @@ function resize() {
 }
 addEventListener('resize', resize);
 
+const live = R.live, st = R.stat;
+let drift = 1, heading = 0, skyline = 0, wildness = 0;
 let last = 0, acc = 0, nfr = 0, cpu = 0, lastMs = 0, frames = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -78,9 +80,9 @@ function frame(now) {
   if (window.__nodraw) { frames++; return; }
   const dt = Math.min(0.05, Math.max(0, raw));
   if (!paused) {
-    T += dt * speed;
-    R.th = R.ch.th + 0.11 * Math.sin(T / 131);
-    const sn = Math.sin(R.th), cs = Math.cos(R.th), fw = R.ch.fw, sd = 1.9 * Math.sin(T / 61);
+    T += dt * speed; live.bump *= Math.exp(-dt * 5);
+    R.th = R.ch.th + 0.11 * Math.sin(T / 131) + heading;
+    const sn = Math.sin(R.th), cs = Math.cos(R.th), fw = R.ch.fw * drift, sd = 1.9 * Math.sin(T / 61);
     R.cx += (sn * fw + cs * sd) * dt * speed; R.cy += (cs * fw - sn * sd) * dt * speed;
   }
   R.t = T; setCamera();
@@ -89,7 +91,7 @@ function frame(now) {
   ctx.fillStyle = R.paper; ctx.fillRect(0, 0, R.W, R.H);
   ctx.save(); ctx.beginPath(); ctx.rect(R.px, R.py, R.pw, R.ph); ctx.clip();
   ctx.strokeStyle = R.ink; ctx.lineWidth = R.lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  R.overlay.length = 0;
+  R.overlay.length = 0; if (st.n) { skyline = st.h / st.n; wildness = st.nw ? st.w / st.nw : 0; } st.h = st.n = st.w = st.nw = 0;
   drawCity();
   for (let i = 0; i < R.overlay.length; i++) R.overlay[i]();
   drawSky();
@@ -111,9 +113,9 @@ const bar = document.getElementById('bar'), pauseBtn = bar.querySelector('[data-
 const root = document.documentElement, canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
 if (!canFull) bar.querySelector('[data-act=full]').remove();
 let idle = 0;
-const hide = () => { bar.classList.add('gone'); document.body.classList.add('idle'); };
+const hide = () => { if (bar.querySelector('.ih-pop')) { idle = setTimeout(hide, 3000); return; } bar.classList.add('gone'); document.body.classList.add('idle'); };
 const wake = (ms = 3500) => { bar.classList.remove('gone'); document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(hide, ms); };
-const go = (seed, v) => { const q = new URLSearchParams(location.search); q.set('seed', seed); if (v) q.delete('vary'); else q.set('vary', '0'); q.delete('only'); q.delete('kind'); location.search = '?' + q; };
+const go = (seed, v) => { const q = new URLSearchParams(location.search); q.set('seed', seed); if (v) q.delete('vary'); else q.set('vary', '0'); if (hands && hands.room) q.set('room', hands.room); q.delete('only'); q.delete('kind'); location.search = '?' + q; };
 bar.querySelector('[data-act=vary]').firstChild.textContent = vary ? 'Variety: more' : 'Variety: less';
 const acts = {
   pause() { paused = !paused; pauseBtn.firstChild.textContent = paused ? 'Play' : 'Pause'; },
@@ -129,17 +131,52 @@ const acts = {
 addEventListener('mousemove', (e) => { if (e.movementX || e.movementY) wake(); });
 // a tap on the picture toggles the bar; taps on the bar keep it up
 cv.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') return; if (bar.classList.contains('gone')) wake(5000); else hide(); });
-bar.addEventListener('click', (e) => { const btn = e.target.closest('button'); if (!btn) return; acts[btn.dataset.act](); btn.blur(); wake(5000); });
+bar.addEventListener('click', (e) => { const btn = e.target.closest('button'); wake(5000); if (!btn || !acts[btn.dataset.act]) return; acts[btn.dataset.act](); btn.blur(); });
 cv.addEventListener('dblclick', (e) => { if (canFull && matchMedia('(pointer: fine)').matches) acts.full(); });
 addEventListener('keydown', (e) => {
   const k = { f: 'full', ' ': 'pause', ']': 'faster', '[': 'slower', n: 'new', v: 'vary' }[e.key];
   if (k && !(k === 'full' && !canFull)) { acts[k](); e.preventDefault(); }
 });
 wake(6000);
+// ---- Invisible Hands: other apps in the same room (MEGA·CV's Hands module, say) can play the city ----
+const logMap = (lo, hi) => [(v) => lo * Math.pow(hi / lo, v), (x) => Math.log(x / lo) / Math.log(hi / lo)];
+const [spdOf, spdTo] = logMap(0.25, 8), [zoomOf, zoomTo] = logMap(0.6, 3), [inkOf, inkTo] = logMap(0.5, 2.5);
+let newHeld = 0, pulseHeld = 0, hands = null;
+const controls = [
+  { id: 'speed', label: 'Time speed', get: () => spdTo(speed), set: (v) => { speed = spdOf(v); } },
+  { id: 'height', label: 'Building height', get: () => live.height, set: (v) => { live.height = v; } },
+  { id: 'wild', label: 'Transformations', get: () => live.wild, set: (v) => { live.wild = v; } },
+  { id: 'bloom', label: 'Bloom (all transform)', get: () => live.bloom, set: (v) => { live.bloom = v; } },
+  { id: 'drift', label: 'Drift speed', get: () => drift / 4, set: (v) => { drift = v * 4; } },
+  { id: 'heading', label: 'Heading', get: () => heading / 1.2 + 0.5, set: (v) => { heading = (v - 0.5) * 1.2; } },
+  { id: 'zoom', label: 'Zoom', get: () => zoomTo(R.zoom), set: (v) => { R.zoom = zoomOf(v); } },
+  { id: 'ink', label: 'Line weight', get: () => inkTo(live.ink), set: (v) => { live.ink = inkOf(v); } },
+  { id: 'pulse', label: 'Pulse', kind: 'trig', get: () => pulseHeld, set: (v) => { if (v > 0.5 && pulseHeld <= 0.5) live.bump = 1; pulseHeld = v; } },
+  { id: 'pause', label: 'Pause', kind: 'toggle', get: () => (paused ? 1 : 0), set: (v) => { if (v > 0.5 !== paused) acts.pause(); } },
+  { id: 'new', label: 'New city', kind: 'trig', get: () => newHeld, set: (v) => { if (v > 0.5 && newHeld <= 0.5) acts.new(); newHeld = v; } },
+];
+const outs = [
+  { id: 'skyline', label: 'Skyline (mean height)', get: () => skyline },
+  { id: 'wildness', label: 'Wildness', get: () => wildness },
+  { id: 'wave', label: 'Slow wave', get: () => 0.5 + 0.5 * Math.sin(T / 131) },
+];
+if (window.InvisibleHands) {
+  hands = window.InvisibleHands.create({ app: 'city-extruder', name: 'City Extruder', params: controls, outs });
+  document.getElementById('hands-slot').append(hands.badge({ label: 'Hands' }));
+  hands.on('status', () => { wake(5000); });
+}
 let lock = null;
 const keepAwake = async () => { try { if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen'); } catch {} };
 document.addEventListener('visibilitychange', keepAwake); keepAwake();
 
+// embed API: same-origin hosts can iframe ?ui=0 and read `canvas` as a texture, or drive `set`
+window.cityExtruder = {
+  canvas: cv, controls: controls.map((c) => c.id),
+  set(id, v) { const c = controls.find((k) => k.id === id); if (c) c.set(Math.min(1, Math.max(0, +v))); },
+  get(id) { const c = controls.find((k) => k.id === id); return c ? c.get() : undefined; },
+  measure: () => ({ skyline, wildness }), pause: () => acts.pause(), newCity: () => acts.new(),
+};
+addEventListener('message', (e) => { const m = e.data && e.data.cityExtruder; if (m && m.set) for (const k in m.set) window.cityExtruder.set(k, m.set[k]); });
 window.__city = { R, get cpu() { return cpu; }, get lastMs() { return lastMs; }, get frames() { return frames; }, get quality() { return quality; }, set t(v) { T = v; }, get t() { return T; }, set paused(v) { paused = v; }, set speed(v) { speed = v; } };
 resize();
 requestAnimationFrame((n) => { last = n; frame(n); });
