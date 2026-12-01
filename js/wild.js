@@ -506,6 +506,12 @@ export const WILD = {
   octo: { wt: 2, draw: octo }, dragon: { wt: 2, draw: dragon }, wisps: { wt: 1.5, draw: wisps }, koi: { wt: 1.5, draw: koi },
   rocket: { wt: 2.5, draw: rocket }, ufo: { wt: 2, draw: ufo }, planet: { wt: 3, draw: planet }, dish: { wt: 1.5, draw: dish }, atom: { wt: 1.5, draw: atom }, hole: { wt: 1.5, draw: hole },
 };
-const WT = {}; for (const k in WILD) WT[k] = WILD[k].wt;
-const MEGA = { tree: 4, flower: 2, fern: 1.5, shroom: 1.5, ghost: 2.5, octo: 2.5, dragon: 3, koi: 1.5, rocket: 3, ufo: 2, planet: 3, hole: 2, atom: 1, dish: 1 };
-export const pickWild = (rnd, mega) => wpick(rnd, mega ? MEGA : WT);
+const CATS = { tree: 'plant', flower: 'plant', bamboo: 'plant', shroom: 'plant', fern: 'plant', rocket: 'space', ufo: 'space', planet: 'space', dish: 'space', atom: 'space', hole: 'space' };
+for (const k in WILD) WILD[k].cat = CATS[k] || 'spirit';
+export const MEGA = { tree: 4, flower: 2, fern: 1.5, shroom: 1.5, ghost: 2.5, octo: 2.5, dragon: 3, koi: 1.5, rocket: 3, ufo: 2, planet: 3, hole: 2, atom: 1, dish: 1 };
+let tabs = null;
+// weights are scaled by the city's character (a garden city favours plants, and so on)
+export function pickWild(rnd, mega) {
+  if (!tabs) { tabs = [{}, {}]; for (const k in WILD) { const m = R.ch.cat[WILD[k].cat] || 1; tabs[0][k] = WILD[k].wt * m; if (MEGA[k]) tabs[1][k] = MEGA[k] * m; } }
+  return wpick(rnd, tabs[mega ? 1 : 0]);
+}

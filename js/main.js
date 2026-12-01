@@ -2,6 +2,9 @@ import { R, setCamera, buildPatterns } from './render.js';
 import { drawCity } from './city.js';
 import { drawSky } from './sky.js';
 import { hash, mulberry, lerp } from './util.js';
+import { rollCharacter } from './character.js';
+import './buildings2.js';
+import './wild2.js';
 
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d', { alpha: false });
@@ -9,11 +12,19 @@ R.ctx = ctx;
 
 const qs = new URLSearchParams(location.search);
 R.seed = qs.has('seed') ? parseInt(qs.get('seed'), 10) | 0 : (Math.random() * 1e6) | 0;
+const vary = qs.get('vary') !== '0';
+R.ch = rollCharacter(R.seed, vary);
+R.wildP = R.ch.wildP; R.th = R.ch.th;
+R.wash = `rgba(${R.ch.wash},.30)`; R.wash2 = `rgba(${R.ch.wash},.15)`;
 if (qs.has('wild')) R.wildP = parseFloat(qs.get('wild'));
+if (qs.has('kind')) R.onlyKind = qs.get('kind');
+if (qs.has('zoom')) R.zoom = Math.min(4, Math.max(0.5, parseFloat(qs.get('zoom')) || 1));
+if (qs.has('ui')) document.getElementById('bar').style.display = 'none';
 if (qs.has('only')) R.only = qs.get('only');
 let speed = parseFloat(qs.get('speed')) || 1, paused = false, quality = 1, paper = null;
 let T = hash(R.seed, 1) * 1000;
 R.cx = hash(R.seed, 2) * 4000; R.cy = hash(R.seed, 3) * 4000;
+R.ch.wcx = R.cx + 300; R.ch.wcy = R.cy + 500;
 
 // aged paper: mottling, speckle, fibres, foxing, plus editor's pencil marks in the margin
 function buildPaper() {
@@ -44,6 +55,9 @@ function buildPaper() {
   x = w - m * 2.2; y = h - m * 0.5; g.moveTo(x + s * 1.3, y); g.arc(x, y, s * 1.3, 0, 6.3); g.moveTo(x - s * 0.4, y - s * 0.5); g.quadraticCurveTo(x + s * 0.5, y - s, x + s * 0.3, y); g.lineTo(x - s * 0.5, y + s * 0.6); g.lineTo(x + s * 0.6, y + s * 0.6);
   g.stroke();
   g.strokeStyle = 'rgba(190,70,45,0.6)'; g.beginPath(); x = w * 0.5; y = h - m * 0.5; g.moveTo(x - s * 1.6, y + s * 0.2); g.lineTo(x + s * 1.6, y - s * 0.2); g.moveTo(x, y - s); g.lineTo(x + s * 0.1, y + s); g.stroke();
+  // the city's number and character, pencilled in the corner
+  g.fillStyle = 'rgba(70,80,105,0.6)'; g.font = `italic ${Math.max(7, m * 0.42)}px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive`; g.textBaseline = 'middle';
+  g.fillText(R.ch.label, m * 1.2, h - m * 0.5);
   paper = p;
 }
 
@@ -65,8 +79,8 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, raw));
   if (!paused) {
     T += dt * speed;
-    R.th = 0.66 + 0.11 * Math.sin(T / 131);
-    const sn = Math.sin(R.th), cs = Math.cos(R.th), fw = 5.2, sd = 1.9 * Math.sin(T / 61);
+    R.th = R.ch.th + 0.11 * Math.sin(T / 131);
+    const sn = Math.sin(R.th), cs = Math.cos(R.th), fw = R.ch.fw, sd = 1.9 * Math.sin(T / 61);
     R.cx += (sn * fw + cs * sd) * dt * speed; R.cy += (cs * fw - sn * sd) * dt * speed;
   }
   R.t = T; setCamera();
@@ -92,21 +106,36 @@ function frame(now) {
   if (nfr >= 120) { const avg = acc / nfr; acc = 0; nfr = 0; if (avg > 0.026 && quality > 0.55) { quality -= 0.15; resize(); } }
 }
 
-// ---- minimal controls ---------------------------------------------------------
-const hint = document.getElementById('hint');
+// ---- controls: keyboard, plus an on-screen bar that a tap or mouse move brings up ----
+const bar = document.getElementById('bar'), pauseBtn = bar.querySelector('[data-act=pause]');
+const root = document.documentElement, canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+if (!canFull) bar.querySelector('[data-act=full]').remove();
 let idle = 0;
-const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); };
-addEventListener('mousemove', wake); wake();
-setTimeout(() => hint.classList.add('gone'), 6000);
-const fullscreen = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
-cv.addEventListener('dblclick', fullscreen);
+const hide = () => { bar.classList.add('gone'); document.body.classList.add('idle'); };
+const wake = (ms = 3500) => { bar.classList.remove('gone'); document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(hide, ms); };
+const go = (seed, v) => { const q = new URLSearchParams(location.search); q.set('seed', seed); if (v) q.delete('vary'); else q.set('vary', '0'); q.delete('only'); q.delete('kind'); location.search = '?' + q; };
+bar.querySelector('[data-act=vary]').firstChild.textContent = vary ? 'Variety: more' : 'Variety: less';
+const acts = {
+  pause() { paused = !paused; pauseBtn.firstChild.textContent = paused ? 'Play' : 'Pause'; },
+  slower() { speed = Math.max(0.25, speed / 1.5); },
+  faster() { speed = Math.min(8, speed * 1.5); },
+  new() { go((Math.random() * 1e6) | 0, vary); },
+  vary() { go(R.seed, !vary); },
+  full() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const p = (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root); p?.catch?.(() => {}); }
+  },
+};
+addEventListener('mousemove', (e) => { if (e.movementX || e.movementY) wake(); });
+// a tap on the picture toggles the bar; taps on the bar keep it up
+cv.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') return; if (bar.classList.contains('gone')) wake(5000); else hide(); });
+bar.addEventListener('click', (e) => { const btn = e.target.closest('button'); if (!btn) return; acts[btn.dataset.act](); btn.blur(); wake(5000); });
+cv.addEventListener('dblclick', (e) => { if (canFull && matchMedia('(pointer: fine)').matches) acts.full(); });
 addEventListener('keydown', (e) => {
-  if (e.key === 'f') fullscreen();
-  else if (e.key === ' ') { paused = !paused; e.preventDefault(); }
-  else if (e.key === ']') speed = Math.min(8, speed * 1.5);
-  else if (e.key === '[') speed = Math.max(0.25, speed / 1.5);
-  else if (e.key === 'n') { location.search = '?seed=' + ((Math.random() * 1e6) | 0); }
+  const k = { f: 'full', ' ': 'pause', ']': 'faster', '[': 'slower', n: 'new', v: 'vary' }[e.key];
+  if (k && !(k === 'full' && !canFull)) { acts[k](); e.preventDefault(); }
 });
+wake(6000);
 let lock = null;
 const keepAwake = async () => { try { if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen'); } catch {} };
 document.addEventListener('visibilitychange', keepAwake); keepAwake();

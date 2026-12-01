@@ -9,13 +9,25 @@
   html, body { margin: 0; height: 100%; background: #ece3cf; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
   body.idle { cursor: none; }
-  #hint { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); font: 13px/1.4 ui-monospace, Menlo, monospace; color: #1b2232; background: rgba(236,227,207,.86); border: 1px solid #1b2232; padding: 6px 12px; letter-spacing: .04em; transition: opacity 1.5s; pointer-events: none; max-width: 84vw; text-align: center; }
-  #hint.gone { opacity: 0; }
+  #bar { position: fixed; left: 3vw; right: 3vw; bottom: calc(5vh + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; transition: opacity .6s; pointer-events: none; -webkit-user-select: none; user-select: none; }
+  #bar.gone { opacity: 0; }
+  #bar.gone button { pointer-events: none; }
+  #bar button { pointer-events: auto; font: 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: #1b2232; background: rgba(236,227,207,.92); border: 1.5px solid #1b2232; border-radius: 0; padding: 0 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #bar button:active { background: #1b2232; color: #ece3cf; }
+  #bar kbd { font: inherit; opacity: .5; margin-left: 6px; }
+  @media (pointer: coarse) { #bar kbd { display: none; } #bar button { font-size: 15px; min-height: 48px; padding: 0 16px; } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hint">F fullscreen · space pause · [ ] speed · N new city</div>
+<div id="bar">
+  <button data-act="pause">Pause<kbd>space</kbd></button>
+  <button data-act="slower">Slower<kbd>[</kbd></button>
+  <button data-act="faster">Faster<kbd>]</kbd></button>
+  <button data-act="new">New city<kbd>N</kbd></button>
+  <button data-act="vary">Variety: more<kbd>V</kbd></button>
+  <button data-act="full">Fullscreen<kbd>F</kbd></button>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

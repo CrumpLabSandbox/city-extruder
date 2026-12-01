@@ -7,7 +7,7 @@ export const R = {
   cx: 0, cy: 0, th: 0.66, cos: 1, sin: 0, D: 400, camH: 520, vF: 880, F: 1, Y0: 0,
   t: 0, lw: 1, ls: 0, ky: 1,
   ink: '#1b2232', paper: '#ece3cf', wash: 'rgba(88,122,166,.30)', wash2: 'rgba(88,122,166,.15)', red: '#c5452d',
-  pat: {}, overlay: [], seed: 1, wildP: 0.085, only: null,
+  pat: {}, overlay: [], seed: 1, wildP: 0.085, only: null, onlyKind: null, ch: null, zoom: 1,
 };
 
 const JIT = new Float32Array(1024);
@@ -17,8 +17,8 @@ const M = new DOMMatrix();
 export function setCamera() {
   const r = R;
   r.cos = Math.cos(r.th); r.sin = Math.sin(r.th);
-  r.D = Math.max(380, (1.41 * r.ph * 240) / r.pw);
-  r.camH = 1.3 * r.D; r.vF = 2.05 * r.D;
+  r.D = Math.max(380, (1.41 * r.ph * 240) / r.pw) / r.zoom;
+  r.camH = r.ch.kH * r.D; r.vF = 2.05 * r.D;
   r.F = r.ph / (r.camH * (1 / r.D - 1 / r.vF));
   r.Y0 = r.py - (r.camH * r.F) / r.vF;
   r.ox = r.px + r.pw / 2;

@@ -10,6 +10,12 @@ const DIST = [
   { towerN: 38, tower1: 27, round: 11, site: 6, mast: 4, spire: 3, tank: 2, pagoda: 2, lot: 2, house: 4 },
 ];
 
+let distCache = null;
+function distTable(d) {
+  if (!distCache) distCache = DIST.map((tb) => { const o = {}; for (const k in tb) o[k] = tb[k] * (R.ch.fav[k] || 1); return o; });
+  return distCache[d];
+}
+
 export function life(b, t) {
   const p = fract(t / b.period + b.phase);
   if (b.wild) {
@@ -33,7 +39,7 @@ export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {
   if (!kind) {
     if (b.R > 4 && rnd() < (o.wild ?? R.wildP)) { kind = 'tower1'; b.wild = R.only || o.pick || pickWild(rnd); }
     else {
-      kind = wpick(rnd, DIST[dist]);
+      kind = wpick(rnd, distTable(dist));
       const r = b.R, lg = Math.max(b.w, b.d), ar = lg / (2 * r);
       if (kind === 'house' && (r > 9 || lg > 24)) kind = 'shed';
       if ((kind === 'round' || kind === 'tank' || kind === 'pagoda' || kind === 'wtower' || kind === 'mast') && (ar > 1.5 || r < 3.5)) kind = 'tower1';
@@ -41,6 +47,8 @@ export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {
       if (kind === 'wtower' && r > 6) kind = 'round';
       if ((kind === 'spire' || kind === 'stack' || kind === 'shed') && r < 4.5) kind = 'house';
       if (kind === 'ptree' && r > 5) kind = 'lot';
+      const K = KINDS[kind]; if (K.fit && !K.fit(r, lg, ar)) kind = dist === 0 && r <= 9 ? 'house' : 'tower1';
+      const O = R.onlyKind && KINDS[R.onlyKind]; if (O && (!O.fit || O.fit(r, lg, ar))) kind = R.onlyKind;
     }
   }
   if (b.wild) {
@@ -48,6 +56,12 @@ export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {
   }
   b.kind = kind; KINDS[kind].make(b, rnd, dist, o);
   if (b.wild) { b.roof = []; b.mode = 0; b.slide = 0; }
+  const ch = R.ch; b.period *= ch.tempo;
+  if (ch.wave && !b.wild && !o.kind) {
+    // this city moves in waves: phase follows position
+    const q = ch.wave === 1 ? (b.mx * ch.wdx + b.my * ch.wdy) / ch.waveLen : ch.wave === 2 ? Math.hypot(b.mx - ch.wcx, b.my - ch.wcy) / ch.waveLen : (Math.floor((b.mx / ch.waveLen) * 4) + Math.floor((b.my / ch.waveLen) * 4)) * 0.5;
+    b.period = ch.wavePeriod; b.rise = 0.2; b.duty = ch.waveDuty; b.phase = fract(1000 - q + (rnd() - 0.5) * 0.05);
+  }
   return b;
 }
 
@@ -474,3 +488,5 @@ const KINDS = {
     },
   },
 };
+
+export { KINDS, DIST, mkTower, genRoof, drawRoof, dust, winAll, towerFull };

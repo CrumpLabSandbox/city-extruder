@@ -5,10 +5,10 @@ import { TAU, hash, mulberry, vnoise, lerp, fract } from './util.js';
 import { makeBuilding, drawBuilding } from './buildings.js';
 import { pickWild } from './wild.js';
 
-const PITCH = 80;
+let PITCH = 80;
 const GW = [5, 8, 14, 13]; // alley, street, avenue, railway
-const gl = (a, i) => i * PITCH + (hash(i, a, 11 + R.seed) - 0.5) * 30;
-const gkind = (a, i) => { if (a === 0 && hash(i, 5, 31 + R.seed) < 0.11) return 3; const h = hash(i, a, 23 + R.seed); return h < 0.22 ? 2 : h < 0.62 ? 1 : 0; };
+const gl = (a, i) => i * PITCH + (hash(i, a, 11 + R.seed) - 0.5) * R.ch.jit;
+const gkind = (a, i) => { if (a === 0 && hash(i, 5, 31 + R.seed) < R.ch.pRail) return 3; const h = hash(i, a, 23 + R.seed); return h < R.ch.pAve ? 2 : h < 1 - R.ch.pAlley ? 1 : 0; };
 const gw = (a, i) => GW[gkind(a, i)];
 
 const blocks = new Map();
@@ -30,9 +30,9 @@ function subdiv(x0, y0, x1, y1, rnd, dist) {
 function genBlock(i, j) {
   const x0 = gl(0, i) + gw(0, i) / 2, x1 = gl(0, i + 1) - gw(0, i + 1) / 2, y0 = gl(1, j) + gw(1, j) / 2, y1 = gl(1, j + 1) - gw(1, j + 1) / 2;
   const rnd = mulberry((hash(i, j, R.seed) * 4294967296) >>> 0);
-  const dn = vnoise(i * 0.23 + 11.3, j * 0.23 + 4.7, R.seed), dist = dn > 0.58 ? 2 : dn < 0.42 ? 0 : 1;
+  const dn = vnoise(i * 0.23 + 11.3, j * 0.23 + 4.7, R.seed) + R.ch.bias, dist = dn > 0.58 ? 2 : dn < 0.42 ? 0 : 1;
   const k = { i, j, x0, y0, x1, y1, mx: (x0 + x1) / 2, my: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0, type: 'std', tree: null, items: null, seen: 0, seed: (rnd() * 1e6) | 0 };
-  const sp = rnd(), m = Math.min(k.w, k.d), tr = (x, y, r) => makeBuilding(x - r, y - r, x + r, y + r, 0, rnd, { kind: 'ptree' });
+  const sp = rnd() / R.ch.spec, m = Math.min(k.w, k.d), tr = (x, y, r) => makeBuilding(x - r, y - r, x + r, y + r, 0, rnd, { kind: 'ptree' });
   if (sp < 0.035) {
     k.type = 'park'; k.items = [];
     const n = Math.round((k.w * k.d) / 100);
@@ -141,7 +141,7 @@ function drawLots(k) {
 
 const vis = [];
 export function drawCity() {
-  frame++;
+  frame++; PITCH = R.ch.pitch;
   const vN = R.D * 0.66, vF = R.vF + PITCH * 0.3, uN = (R.pw * vN) / (2 * R.F) + PITCH, uF = (R.pw * vF) / (2 * R.F) + PITCH;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const [u, v] of [[-uN, vN], [uN, vN], [-uF, vF], [uF, vF]]) {
