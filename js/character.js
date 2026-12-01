@@ -1,17 +1,20 @@
 // A city's character: a handful of city-wide settings rolled once per seed, so that
 // one city is a low garden town that moves in waves and the next a haunted high-rise sprawl.
 import { mulberry, lerp } from './util.js';
+import { R } from './render.js';
 
 const WASH = [[88, 122, 166], [80, 132, 138], [124, 108, 160], [138, 118, 96], [88, 122, 166]];
 const THEMES = [['plant', 'garden city'], ['spirit', 'haunted city'], ['space', 'space-age city'], ['fest', 'festival city']];
 const FAVS = ['house', 'shed', 'round', 'pagoda', 'spire', 'stack', 'site', 'mast', 'tank', 'towerN', 'sento', 'danchi', 'depato', 'capsule', 'arcade', 'silos', 'kanban', 'castle', 'spiral', 'stilts', 'twin', 'zig', 'cooling', 'slabs', 'drawers', 'geodome', 'spaceframe', 'lighthouse', 'yagura', 'ferris', 'circus'];
 
 export function rollCharacter(seed, vary) {
+  if (R.Wd.roll) return R.Wd.roll(seed, vary);
   const ch = {
     vary, label: 'No. ' + seed, pitch: 80, jit: 30, pAve: 0.22, pAlley: 0.38, pRail: 0.11, bias: 0, wildP: 0.085,
     cat: { plant: 1, spirit: 1, space: 1, fest: 1 }, fav: {}, spec: 1, kH: 1.3, th: 0.66, fw: 5.2, tempo: 1,
     wave: 0, wavePeriod: 30, waveDuty: 0.3, waveLen: 400, wdx: 1, wdy: 0, wcx: 0, wcy: 0, wash: WASH[0],
   };
+  ch.wash = R.S.washes[0];
   if (!vary) return ch;
   const r = mulberry((seed * 2654435761) >>> 0), tags = [];
   ch.pitch = lerp(70, 106, r()); ch.jit = ch.pitch * 0.36;
@@ -25,7 +28,7 @@ export function rollCharacter(seed, vary) {
     ch.wave = 1 + ((r() * 3) | 0); ch.wavePeriod = lerp(22, 40, r()); ch.waveDuty = lerp(0.15, 0.4, r()); ch.waveLen = lerp(220, 600, r());
     const a = r() * 6.283; ch.wdx = Math.cos(a); ch.wdy = Math.sin(a); tags.push(['', 'rolling', 'rippling', 'chequered'][ch.wave]);
   }
-  ch.wash = WASH[(r() * WASH.length) | 0];
+  ch.wash = R.S.washes[(r() * R.S.washes.length) | 0];
   ch.label = 'No. ' + seed + ' — ' + tags.join(', ');
   return ch;
 }

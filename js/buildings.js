@@ -12,7 +12,7 @@ const DIST = [
 
 let distCache = null;
 function distTable(d) {
-  if (!distCache) distCache = DIST.map((tb) => { const o = {}; for (const k in tb) o[k] = tb[k] * (R.ch.fav[k] || 1); return o; });
+  if (!distCache) distCache = (R.Wd.dist || DIST).map((tb) => { const o = {}; for (const k in tb) o[k] = tb[k] * (R.ch.fav[k] || 1); return o; });
   return distCache[d];
 }
 
@@ -41,7 +41,7 @@ export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {
   b.p = [rnd(), rnd(), rnd(), rnd()]; b.sub = (rnd() * 1000) | 0; b.ws = 1;
   let kind = o.kind;
   if (!kind) {
-    if (b.R > 4 && rnd() < (o.wild ?? R.wildP)) { kind = 'tower1'; b.wild = R.only || o.pick || pickWild(rnd); }
+    if (b.R > 4 && rnd() < (o.wild ?? R.wildP)) { kind = R.Wd.wildBase || 'tower1'; b.wild = R.only || o.pick || pickWild(rnd); }
     else {
       kind = wpick(rnd, distTable(dist));
       const r = b.R, lg = Math.max(b.w, b.d), ar = lg / (2 * r);
@@ -51,7 +51,7 @@ export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {
       if (kind === 'wtower' && r > 6) kind = 'round';
       if ((kind === 'spire' || kind === 'stack' || kind === 'shed') && r < 4.5) kind = 'house';
       if (kind === 'ptree' && r > 5) kind = 'lot';
-      const K = KINDS[kind]; if (K.fit && !K.fit(r, lg, ar)) kind = dist === 0 && r <= 9 ? 'house' : 'tower1';
+      const K = KINDS[kind]; if (K.fit && !K.fit(r, lg, ar)) kind = R.Wd.fallback ? R.Wd.fallback(dist, r, lg, ar) : dist === 0 && r <= 9 ? 'house' : 'tower1';
       const O = R.onlyKind && KINDS[R.onlyKind]; if (O && (!O.fit || O.fit(r, lg, ar))) kind = R.onlyKind;
     }
   }
@@ -66,10 +66,16 @@ export function makeBuilding(x0, y0, x1, y1, dist, rnd, o = {}) {
     const q = ch.wave === 1 ? (b.mx * ch.wdx + b.my * ch.wdy) / ch.waveLen : ch.wave === 2 ? Math.hypot(b.mx - ch.wcx, b.my - ch.wcy) / ch.waveLen : (Math.floor((b.mx / ch.waveLen) * 4) + Math.floor((b.my / ch.waveLen) * 4)) * 0.5;
     b.period = ch.wavePeriod; b.rise = 0.2; b.duty = ch.waveDuty; b.phase = fract(1000 - q + (rnd() - 0.5) * 0.05);
   }
+  if (R.Wd.post) R.Wd.post(b, rnd, dist, o);
   return b;
 }
 
 export function drawBuilding(b) {
+  if (b.seq) {
+    // a lot that lives through history: each time it sinks to the ground it comes back as the next era's building
+    const n = b.seq.length, k = Math.floor(R.t / b.period + b.phase);
+    b = b.seq[((k % n) + n) % n];
+  }
   life(b, R.t);
   const W = b.wild && WILD[b.wild];
   if (W && W.pre) { W.draw(b, 0, b.wv, R.t); return; }

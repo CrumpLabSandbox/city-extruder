@@ -5,18 +5,19 @@ import { TAU, hash, mulberry, vnoise, lerp, fract } from './util.js';
 import { makeBuilding, drawBuilding } from './buildings.js';
 import { pickWild } from './wild.js';
 
-let PITCH = 80;
+let PITCH = 80, PX = 80, PY = 80;
 const GW = [5, 8, 14, 13]; // alley, street, avenue, railway
-const gl = (a, i) => i * PITCH + (hash(i, a, 11 + R.seed) - 0.5) * R.ch.jit;
-const gkind = (a, i) => { if (a === 0 && hash(i, 5, 31 + R.seed) < R.ch.pRail) return 3; const h = hash(i, a, 23 + R.seed); return h < R.ch.pAve ? 2 : h < 1 - R.ch.pAlley ? 1 : 0; };
-const gw = (a, i) => GW[gkind(a, i)];
+const PA = (a) => (a ? PY : PX);
+export const gl = (a, i) => i * PA(a) + (hash(i, a, 11 + R.seed) - 0.5) * R.ch.jit;
+export const gkind = (a, i) => { if (R.Wd.gkind) return R.Wd.gkind(a, i); if (a === 0 && hash(i, 5, 31 + R.seed) < R.ch.pRail) return 3; const h = hash(i, a, 23 + R.seed); return h < R.ch.pAve ? 2 : h < 1 - R.ch.pAlley ? 1 : 0; };
+export const gw = (a, i) => (R.Wd.GW || GW)[gkind(a, i)];
 
 const blocks = new Map();
 let frame = 0;
 const LOTS = [[8, 15], [12, 24], [17, 38]];
 
 function subdiv(x0, y0, x1, y1, rnd, dist) {
-  const w = x1 - x0, h = y1 - y0, big = Math.max(w, h), mn = LOTS[dist][0], mx = LOTS[dist][1];
+  const L = R.Wd.lots || LOTS, w = x1 - x0, h = y1 - y0, big = Math.max(w, h), mn = L[dist][0], mx = L[dist][1];
   if (big > 2 * mn + 0.8 && (big > mx || rnd() < 0.55)) {
     const ax = w >= h ? 0 : 1, pos = (ax ? y0 : x0) + big * lerp(0.36, 0.64, rnd()), gap = rnd() < 0.22 ? lerp(0.5, 1.4, rnd()) : 0;
     return ax
@@ -33,6 +34,7 @@ function genBlock(i, j) {
   const dn = vnoise(i * 0.23 + 11.3, j * 0.23 + 4.7, R.seed) + R.ch.bias, dist = dn > 0.58 ? 2 : dn < 0.42 ? 0 : 1;
   const k = { i, j, x0, y0, x1, y1, mx: (x0 + x1) / 2, my: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0, type: 'std', tree: null, items: null, seen: 0, seed: (rnd() * 1e6) | 0 };
   const sp = rnd() / R.ch.spec, m = Math.min(k.w, k.d), tr = (x, y, r) => makeBuilding(x - r, y - r, x + r, y + r, 0, rnd, { kind: 'ptree' });
+  if (R.Wd.block) { if (!R.Wd.block(k, rnd, sp, dist)) k.tree = subdiv(x0 + 1.3, y0 + 1.3, x1 - 1.3, y1 - 1.3, rnd, dist); return k; }
   if (sp < 0.035) {
     k.type = 'park'; k.items = [];
     const n = Math.round((k.w * k.d) / 100);
@@ -113,8 +115,10 @@ function drawGround(k) {
   const c = R.ctx;
   c.lineWidth = R.lw * 0.6;
   planePath(k.x0, k.y0, k.x1, k.y1, 0); c.stroke();
-  roadSeg(0, k.i, gl(1, k.j) - gw(1, k.j) / 2, gl(1, k.j + 1) - gw(1, k.j + 1) / 2);
-  roadSeg(1, k.j, gl(0, k.i) + gw(0, k.i) / 2, gl(0, k.i + 1) - gw(0, k.i + 1) / 2);
+  const road = R.Wd.road || roadSeg;
+  road(0, k.i, gl(1, k.j) - gw(1, k.j) / 2, gl(1, k.j + 1) - gw(1, k.j + 1) / 2, k);
+  road(1, k.j, gl(0, k.i) + gw(0, k.i) / 2, gl(0, k.i + 1) - gw(0, k.i + 1) / 2, k);
+  if (R.Wd.ground) { R.Wd.ground(k); c.lineWidth = R.lw; return; }
   if (k.type === 'park') {
     const a = proj(k.x0, k.y0, 0), b = proj(k.x1, k.y1, 0), d = proj(k.x1, k.y0, 0), e = proj(k.x0, k.y1, 0), m = proj(k.mx + 5, k.my - 4, 0);
     c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.moveTo(d[0], d[1]); c.quadraticCurveTo(m[0], m[1], e[0], e[1]); c.stroke();
@@ -139,9 +143,9 @@ function drawLots(k) {
   for (let q = 0; q < it.length; q++) drawBuilding(it[q]);
 }
 
-const vis = [];
+const vis = [], cs = [];
 export function drawCity() {
-  frame++; PITCH = R.ch.pitch;
+  frame++; PX = R.ch.pitchX || R.ch.pitch; PY = R.ch.pitchY || R.ch.pitch; PITCH = Math.max(PX, PY);
   const vN = R.D * 0.66, vF = R.vF + PITCH * 0.3, uN = (R.pw * vN) / (2 * R.F) + PITCH, uF = (R.pw * vF) / (2 * R.F) + PITCH;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const [u, v] of [[-uN, vN], [uN, vN], [-uF, vF], [uF, vF]]) {
@@ -149,27 +153,33 @@ export function drawCity() {
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
   const order = (a, lo, hi, cam) => {
-    let ic = Math.floor(cam / PITCH); while (gl(a, ic) > cam) ic--; while (gl(a, ic + 1) <= cam) ic++;
+    let ic = Math.floor(cam / PA(a)); while (gl(a, ic) > cam) ic--; while (gl(a, ic + 1) <= cam) ic++;
     const out = [];
     for (let i = lo; i < Math.min(ic, hi + 1); i++) out.push(i);
     for (let i = hi; i > Math.max(ic, lo - 1); i--) out.push(i);
     if (ic >= lo && ic <= hi) out.push(ic);
-    return out;
+    out.ic = ic; return out;
   };
-  const cols = order(0, Math.floor(x0 / PITCH) - 1, Math.floor(x1 / PITCH) + 1, R.cx), rows = order(1, Math.floor(y0 / PITCH) - 1, Math.floor(y1 / PITCH) + 1, R.cy);
-  vis.length = 0;
+  const cols = order(0, Math.floor(x0 / PX) - 1, Math.floor(x1 / PX) + 1, R.cx), rows = order(1, Math.floor(y0 / PY) - 1, Math.floor(y1 / PY) + 1, R.cy);
+  vis.length = 0; cs.length = 0;
   for (const i of cols) {
+    cs.push(vis.length);
     const mx = (gl(0, i) + gl(0, i + 1)) / 2 - R.cx;
     for (const j of rows) {
       const my = (gl(1, j) + gl(1, j + 1)) / 2 - R.cy, v = mx * R.sin + my * R.cos;
-      if (v < vN - PITCH * 0.35 || v > vF + PITCH * 0.5) continue;
+      if (v < vN - PITCH * 0.5 || v > vF + PITCH * 0.5) continue;
       if (Math.abs(mx * R.cos - my * R.sin) > (R.pw * v) / (2 * R.F) + PITCH * 0.8) continue;
       vis.push(getBlock(i, j));
     }
   }
+  cs.push(vis.length);
   for (let q = 0; q < vis.length; q++) drawGround(vis[q]);
   R.ctx.lineWidth = R.lw;
-  for (let q = 0; q < vis.length; q++) drawLots(vis[q]);
+  // column by column; a world can paint things that live in the gaps between columns (the El) in between
+  for (let ci = 0; ci < cols.length; ci++) {
+    for (let q = cs[ci]; q < cs[ci + 1]; q++) drawLots(vis[q]);
+    if (R.Wd.afterCol) R.Wd.afterCol(cols[ci], cols.ic, y0, y1);
+  }
   if (frame % 240 === 0) for (const [key, k] of blocks) if (k.seen < frame - 900) blocks.delete(key);
   return vis.length;
 }

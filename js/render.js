@@ -10,6 +10,8 @@ export const R = {
   pat: {}, overlay: [], seed: 1, wildP: 0.085, only: null, onlyKind: null, ch: null, zoom: 1,
   // live controls (Invisible Hands, embed API): multipliers on top of the city's own behaviour
   live: { height: 1, wild: 1, bloom: 0, bump: 0, ink: 1 }, stat: { h: 0, n: 0, w: 0, nw: 0 },
+  // style preset (palette) and world hooks (grid, kinds, sky, frame) — see styles.js
+  S: null, world: 'tokyo', Wd: {}, C: {}, lit: '#1b2232',
 };
 
 const JIT = new Float32Array(1024);
@@ -46,6 +48,7 @@ export function buildPatterns() {
     g.moveTo(-1, s + 1); g.lineTo(s + 1, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(s - 1, s + 1); g.lineTo(s + 1, s - 1);
     g.stroke();
   });
+  R.pat.zig = mk(6 * u, (g, s) => { g.globalAlpha = 0.8; g.beginPath(); g.moveTo(0, s * 0.7); g.lineTo(s / 2, s * 0.25); g.lineTo(s, s * 0.7); g.stroke(); });
   R.pat.dot = mk(4.4 * u, (g, s) => { g.globalAlpha = 0.75; g.beginPath(); g.arc(s / 2, s / 2, Math.max(0.7, 0.95 * u), 0, TAU); g.fill(); });
 }
 
@@ -65,7 +68,7 @@ export function tone(st, ax = 0, ay = 0) {
   if (st === 9) { c.fillStyle = R.wash2; c.fill(); return; }
   if (st === 6) { c.fillStyle = R.ink; c.fill(); return; }
   if (st === 1 || st === 3) { c.fillStyle = R.wash; c.fill(); }
-  const n = PATN[st];
+  const n = st === 5 && R.S && R.S.zig ? 'zig' : PATN[st];
   if (n) {
     const p = R.pat[n];
     if (R.ls) { M.a = 1 / R.ls; M.d = -1 / R.ls; M.e = 0; M.f = 0; } else { M.a = 1; M.d = 1; M.e = ax; M.f = ay; }
@@ -99,7 +102,7 @@ export function box(x0, y0, x1, y1, z0, z1, o) {
     const k2 = (k + 1) & 3;
     c.moveTo(BX[k], YT[k]); c.lineTo(BX[k], YB[k]); c.lineTo(BX[k2], YB[k2]); c.lineTo(BX[k2], YT[k2]);
   }
-  c.fillStyle = R.paper; c.fill(); c.stroke();
+  c.fillStyle = (o && o.fill) || R.paper; c.fill(); c.stroke();
   if (!o) return;
   if (o.top) {
     c.beginPath(); c.moveTo(BX[0], YT[0]); c.lineTo(BX[1], YT[1]); c.lineTo(BX[2], YT[2]); c.lineTo(BX[3], YT[3]); c.closePath();
@@ -151,6 +154,22 @@ export function windows(k, zb, zt, wn, cont) {
     for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = X(u); c.moveTo(x, Y(u, zt - 0.5)); c.lineTo(x, Y(u, zl)); }
     const stp = st === 3 ? 3 : 1;
     for (let r = stp - 1; r < rows; r += stp) { const z = zt - (r + 1) * fh; c.moveTo(X(0.03), Y(0.03, z)); c.lineTo(X(0.97), Y(0.97, z)); }
+  } else if (st === 7) {
+    // deco piers: paired verticals running the full height, spandrel ticks between
+    const zl = Math.max(zb + 0.4, zt - rows * fh - 0.3), du = 0.14 / n;
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; for (const v of [u - du, u + du]) { const x = X(v); c.moveTo(x, Y(v, zt - 0.4)); c.lineTo(x, Y(v, zl)); } }
+    if (!lod) for (let r = 0; r < rows; r++) { const z = zt - (r + 0.5) * fh; for (let i = 0; i < n; i++) { const u0 = (i + 0.5) / n + du * 1.6, u1 = (i + 1.5) / n - du * 1.6; if (u1 > 1) break; c.moveTo(X(u0), Y(u0, z)); c.lineTo(X(u1), Y(u1, z)); } }
+  } else if (st === 8) {
+    // round-arched windows (cast iron, Romanesque)
+    for (let r = 0; r < rows; r++) {
+      const z = zt - (r + 0.8) * fh;
+      for (let i = 0; i < n; i++) {
+        const u0 = (i + 0.25) / n, u1 = (i + 0.75) / n, um = (u0 + u1) / 2;
+        c.moveTo(X(u0), Y(u0, z)); c.lineTo(X(u0), Y(u0, z + fh * 0.4));
+        if (lod) c.lineTo(X(u1), Y(u1, z + fh * 0.4)); else c.quadraticCurveTo(X(um), Y(um, z + fh * 0.78), X(u1), Y(u1, z + fh * 0.4));
+        c.lineTo(X(u1), Y(u1, z));
+      }
+    }
   } else {
     const tb = Math.floor(R.t / wn.blink);
     for (let r = 0; r < rows; r++) {
@@ -161,7 +180,7 @@ export function windows(k, zb, zt, wn, cont) {
         c.moveTo(X(u0), Y(u0, za)); c.lineTo(X(u1), Y(u1, za)); c.lineTo(X(u1), Y(u1, zc)); c.lineTo(X(u0), Y(u0, zc)); c.closePath();
       }
     }
-    c.fillStyle = R.ink; c.fill();
+    c.fillStyle = R.lit; c.fill();
     c.beginPath();
     for (let r = 0; r < rows; r++) {
       const z = zt - (r + 0.55) * fh, za = z + fh * 0.27, zc = z - fh * 0.27;
@@ -182,6 +201,55 @@ export function winAll(z0, z1, wn) {
   c.lineWidth = R.lw * (wn.style === 6 ? 1.25 : 0.6); c.beginPath();
   for (let k = 0; k < 4; k++) if (vis[k]) windows(k, z0, z1, wn, true);
   c.stroke(); c.lineWidth = R.lw;
+}
+
+// load an arbitrary vertical wall (xa,ya)->(xb,yb) as face 0 of "the last box",
+// so windows(0, ...) and facePt(0, ...) can decorate it
+export function setFace(xa, ya, xb, yb, z0, z1) {
+  const p = proj(xa, ya, 0), q = proj(xb, yb, 0);
+  BX[0] = p[0]; BS[0] = p[2]; BX[1] = q[0]; BS[1] = q[2];
+  B.lx = Math.hypot(xb - xa, yb - ya); B.z0 = z0; B.z1 = z1;
+}
+
+// affine frame on face k of the last box: x along the face (world units, left to right
+// seen from outside), y downward (so y = -z). Good for lettering and painted signs.
+export function faceFrame(k) {
+  const k2 = (k + 1) & 3, L = k & 1 ? B.ly : B.lx, sa = BS[k], sb = BS[k2], yb0 = R.Y0 + R.camH * sa, yb1 = R.Y0 + R.camH * sb;
+  R.ctx.setTransform((BX[k2] - BX[k]) / L, (yb1 - yb0) / L, 0, (sa + sb) / 2, BX[k], yb0);
+  R.ls = (sa + sb) / 2; R.ctx.lineWidth = R.lw / R.ls;
+  return L;
+}
+
+// path of a polygon standing in the vertical plane from (xa,ya) to (xb,yb); pts = [u0,z0, u1,z1, ...], u in 0..1
+export function vpoly(xa, ya, xb, yb, pts, close = true) {
+  const c = R.ctx; c.beginPath();
+  for (let i = 0; i < pts.length; i += 2) { const u = pts[i], p = proj(xa + (xb - xa) * u, ya + (yb - ya) * u, pts[i + 1]); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
+  if (close) c.closePath();
+}
+
+// extruded convex polygon P = [x0,y0, x1,y1, ...]; returns visible wall indices (wall i joins vertex i and i+1)
+export const PV = [];
+export function prism(P, z0, z1, o = {}) {
+  const c = R.ctx, n = P.length / 2; let ar = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; ar += P[2 * i] * P[2 * j + 1] - P[2 * j] * P[2 * i + 1]; }
+  const sg = ar > 0 ? 1 : -1, bot = [], top = []; PV.length = 0;
+  for (let i = 0; i < n; i++) { bot.push(proj(P[2 * i], P[2 * i + 1], z0)); top.push(proj(P[2 * i], P[2 * i + 1], z1)); }
+  c.beginPath(); c.moveTo(top[0][0], top[0][1]); for (let i = 1; i < n; i++) c.lineTo(top[i][0], top[i][1]); c.closePath();
+  const tones = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, ex = P[2 * j] - P[2 * i], ey = P[2 * j + 1] - P[2 * i + 1], l = Math.hypot(ex, ey) || 1, nx = (ey * sg) / l, ny = (-ex * sg) / l;
+    if ((R.cx - P[2 * i]) * nx + (R.cy - P[2 * i + 1]) * ny <= 0) continue;
+    PV.push(i);
+    c.moveTo(top[i][0], top[i][1]); c.lineTo(bot[i][0], bot[i][1]); c.lineTo(bot[j][0], bot[j][1]); c.lineTo(top[j][0], top[j][1]);
+    const sh = o.shade || 0, st = nx < -0.6 ? sh : ny > 0.6 ? (sh ? 1 : 0) : nx > 0.6 ? (sh ? 9 : 0) : ny < -0.6 ? o.front || 0 : nx < 0 ? sh : sh ? 9 : 0;
+    if (st) tones.push(i, j, st);
+  }
+  c.fillStyle = o.fill || R.paper; c.fill(); c.stroke();
+  if (o.top) { c.beginPath(); c.moveTo(top[0][0], top[0][1]); for (let i = 1; i < n; i++) c.lineTo(top[i][0], top[i][1]); c.closePath(); tone(o.top, top[0][0], top[0][1]); }
+  for (let q = 0; q < tones.length; q += 3) {
+    const i = tones[q], j = tones[q + 1]; c.beginPath(); c.moveTo(top[i][0], top[i][1]); c.lineTo(bot[i][0], bot[i][1]); c.lineTo(bot[j][0], bot[j][1]); c.lineTo(top[j][0], top[j][1]); c.closePath(); tone(tones[q + 2], bot[i][0], bot[i][1]);
+  }
+  return PV;
 }
 
 // ---- pitched roofs ---------------------------------------------------------
@@ -207,7 +275,7 @@ export function roof(x0, y0, x1, y1, z, rh, ax, hip, o) {
       if (q[3]) c.lineTo(q[3][0], q[3][1]);
       c.closePath();
     }
-    c.fillStyle = R.paper; c.fill(); c.stroke();
+    c.fillStyle = o.fill || R.paper; c.fill(); c.stroke();
     for (let i = 0; i < 4; i++) {
       const q = f[i], sd = q[4];
       if ((sd === nearY || sd === nearX) !== (pass === 1)) continue;
@@ -238,7 +306,7 @@ export function cyl(x, y, r, z0, z1, o = {}) {
   c.beginPath();
   c.moveTo(X - r1, yt); c.lineTo(X - rx, p[1]); c.ellipse(X, p[1], rx, ry, 0, PI, 0, true); c.lineTo(X + r1, yt);
   c.ellipse(X, yt, r1, ry1, 0, 0, PI, true); c.closePath();
-  c.fillStyle = R.paper; c.fill(); c.stroke();
+  c.fillStyle = o.fill || R.paper; c.fill(); c.stroke();
   if (o.top) { c.beginPath(); c.ellipse(X, yt, r1, ry1, 0, 0, TAU); tone(o.top, X, yt); }
   c.beginPath(); c.ellipse(X, yt, r1, ry1, 0, 0, PI); c.stroke();
   if (o.shade && rx > 2.5 * R.u) {
@@ -262,7 +330,7 @@ export function cyl(x, y, r, z0, z1, o = {}) {
   if (o.dome) {
     const dh = o.dome * s;
     c.beginPath(); c.moveTo(X - r1, yt); c.ellipse(X, yt, r1, dh + ry1 * 0.4, 0, PI, TAU); c.ellipse(X, yt, r1, ry1, 0, 0, PI); c.closePath();
-    c.fillStyle = R.paper; c.fill(); c.stroke();
+    c.fillStyle = o.dfill || o.fill || R.paper; c.fill(); c.stroke();
     if (r1 > 5 * R.u) {
       c.lineWidth = R.lw * 0.55; c.beginPath();
       c.ellipse(X - r1 * 0.1, yt, r1 * 0.45, dh + ry1 * 0.4, 0, PI, TAU);
@@ -271,7 +339,7 @@ export function cyl(x, y, r, z0, z1, o = {}) {
     }
   } else if (o.cone) {
     c.beginPath(); c.moveTo(X - r1, yt); c.lineTo(X, yt - o.cone * s); c.lineTo(X + r1, yt); c.ellipse(X, yt, r1, ry1, 0, 0, PI); c.closePath();
-    c.fillStyle = R.paper; c.fill(); c.stroke();
+    c.fillStyle = o.dfill || o.fill || R.paper; c.fill(); c.stroke();
     c.beginPath(); c.moveTo(X - r1, yt); c.lineTo(X, yt - o.cone * s); c.lineTo(X - r1 * 0.3, yt + ry1 * 0.9); c.closePath(); tone(2, X, yt);
   }
   return [X, yt, s, r1, ry1];
@@ -329,8 +397,8 @@ export function puff(cx, cy, r, seed, n = 7, sq = 1) {
 }
 
 // four-point sparkle, filled
-export function star(x, y, r) {
+export function star(x, y, r, col) {
   const c = R.ctx; c.beginPath(); c.moveTo(x, y - r);
   c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r);
-  c.fillStyle = R.ink; c.fill();
+  c.fillStyle = col || R.ink; c.fill();
 }

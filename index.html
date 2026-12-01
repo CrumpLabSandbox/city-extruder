@@ -4,18 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>City Extruder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Limelight&family=Permanent+Marker&family=Poiret+One&display=swap">
 <meta name="description" content="An endless, procedurally drawn ink city whose buildings rise, sink and occasionally turn into something else.">
 <style>
-  html, body { margin: 0; height: 100%; background: #ece3cf; overflow: hidden; }
+  :root { --paper: #ece3cf; --ink: #1b2232; }
+  html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
   body.idle { cursor: none; }
   #bar { position: fixed; left: 3vw; right: 3vw; bottom: calc(5vh + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; transition: opacity .6s; pointer-events: none; -webkit-user-select: none; user-select: none; }
   #bar.gone { opacity: 0; }
   #bar.gone button { pointer-events: none; }
-  #bar button { pointer-events: auto; font: 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: #1b2232; background: rgba(236,227,207,.92); border: 1.5px solid #1b2232; border-radius: 0; padding: 0 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #bar button:active { background: #1b2232; color: #ece3cf; }
-  #bar .ih-badge > button { border-radius: 0; border: 1.5px solid #1b2232; padding: 0 14px 0 8px; }
-  #bar .ih-pop { pointer-events: auto; position: fixed; left: 50%; right: auto; top: auto; bottom: calc(5vh + env(safe-area-inset-bottom) + 64px); transform: translateX(-50%); background: #ece3cf; color: #1b2232; border: 1.5px solid #1b2232; border-radius: 0; font: 13px/1.4 ui-monospace, Menlo, monospace; max-height: 70vh; overflow: auto; --ih-cut: #ece3cf; }
+  #bar button { pointer-events: auto; font: 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: var(--ink); background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1.5px solid var(--ink); border-radius: 0; padding: 0 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #bar button:active { background: var(--ink); color: var(--paper); }
+  #bar .ih-badge > button { border-radius: 0; border: 1.5px solid var(--ink); padding: 0 14px 0 8px; }
+  #bar .ih-pop { pointer-events: auto; position: fixed; left: 50%; right: auto; top: auto; bottom: calc(5vh + env(safe-area-inset-bottom) + 64px); transform: translateX(-50%); background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 0; font: 13px/1.4 ui-monospace, Menlo, monospace; max-height: 70vh; overflow: auto; --ih-cut: var(--paper); }
+  #bar .st-pop { pointer-events: auto; position: fixed; left: 50%; bottom: calc(5vh + env(safe-area-inset-bottom) + 64px); transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); background: var(--paper); border: 1.5px solid var(--ink); display: flex; flex-direction: column; max-height: 70vh; overflow: auto; }
+  #bar .st-pop button { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); padding: 10px 14px; min-height: 56px; background: transparent; }
+  #bar .st-pop button:last-child { border-bottom: 0; }
+  #bar .st-pop button[aria-checked=true] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  #bar .st-pop button:active { background: var(--ink); color: var(--paper); }
+  #bar .st-pop .sw { grid-row: 1 / span 2; width: 36px; height: 36px; border: 1.5px solid; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 6px; box-sizing: border-box; }
+  #bar .st-pop .sw i { width: 8px; height: 14px; display: block; }
+  #bar .st-pop b { font-weight: 600; }
+  #bar .st-pop small { opacity: .65; font-size: 11px; }
   #bar kbd { font: inherit; opacity: .5; margin-left: 6px; }
   @media (pointer: coarse) { #bar kbd { display: none; } #bar button { font-size: 15px; min-height: 48px; padding: 0 16px; } }
 </style>
@@ -28,6 +41,7 @@
   <button data-act="faster">Faster<kbd>]</kbd></button>
   <button data-act="new">New city<kbd>N</kbd></button>
   <button data-act="vary">Variety: more<kbd>V</kbd></button>
+  <button data-act="style" aria-haspopup="menu" aria-expanded="false">Style<kbd>S</kbd></button>
   <span id="hands-slot"></span>
   <button data-act="full">Fullscreen<kbd>F</kbd></button>
 </div>

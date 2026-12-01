@@ -512,6 +512,6 @@ export const MEGA = { tree: 4, flower: 2, fern: 1.5, shroom: 1.5, ghost: 2.5, oc
 let tabs = null;
 // weights are scaled by the city's character (a garden city favours plants, and so on)
 export function pickWild(rnd, mega) {
-  if (!tabs) { tabs = [{}, {}]; for (const k in WILD) { const m = R.ch.cat[WILD[k].cat] || 1; tabs[0][k] = WILD[k].wt * m; if (MEGA[k]) tabs[1][k] = MEGA[k] * m; } }
+  if (!tabs) { tabs = [{}, {}]; for (const k in WILD) { if ((WILD[k].world || 'tokyo') !== R.world) continue; const m = R.ch.cat[WILD[k].cat] || 1; tabs[0][k] = WILD[k].wt * m; if (MEGA[k]) tabs[1][k] = MEGA[k] * m; } }
   return wpick(rnd, tabs[mega ? 1 : 0]);
 }
