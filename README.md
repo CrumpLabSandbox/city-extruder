@@ -82,6 +82,16 @@ About 40 building types. The first set: setback towers, gabled houses, sawtooth 
 - space: rocket, ufo, planet, dish, atom, hole, robot, constellation, station, astronaut, aurora, orrery
 - festival and machines: lanterns, zeppelin, tesla, gears, hanabi, koinobori, bubbles
 
+## Stats
+
+[stats.html](https://crumplabsandbox.github.io/city-extruder/stats.html) shows visits (today, 7 days, 30 days, all time, and a 14-day chart), which style was on screen, and how often a few things happen (new city, style switch, variety, speed, pause, fullscreen, Invisible Hands room joined).
+
+- Counting goes through [GoatCounter](https://www.goatcounter.com), a cookie-free counter, at `city-extruder.goatcounter.com`. The site code is `GOAT` at the top of `js/visits.js`; empty turns counting off. The stats page reads GoatCounter's public per-path counters, so "Allow adding visitor counts on your website" must be switched on in the GoatCounter site settings. No key is used.
+- GoatCounter's `count.js` is not loaded. Each count is one small request carrying a fixed page or event name, a fixed title, the referring site's host name and the screen width. The query string (which can hold a room code) is never sent. GoatCounter sees the visitor's IP address, as any site does.
+- New city and Style reload the page, so a visit is one browser tab session, and each style and action is counted at most once a visit.
+- Nothing is counted on localhost, inside a frame, or for browsers that send Do Not Track or Global Privacy Control.
+- `stats.html?demo` shows the page with sample numbers.
+
 ## URL parameters
 
 - `?style=nyc` picks a preset: `tokyo`, `tokyo-night`, `nyc`, `nyc-night`
@@ -100,6 +110,7 @@ About 40 building types. The first set: setback towers, gabled houses, sawtooth 
 Plain Canvas 2D and ES modules, no build step.
 
 - `js/styles.js` the style presets: which world, and its palette
+- `js/visits.js`, `js/stats.js`, `stats.html` visit counting through GoatCounter, and the stats page that reads it back
 - `js/render.js` projection (a shifted-lens aerial view, so verticals stay vertical and distance shrinks things) and the pen primitives: boxes, extruded polygons, roofs, cylinders, hatching, windows, painting on walls
 - `js/buildings.js`, `js/buildings2.js` the building kit and each piece's life cycle
 - `js/wild.js`, `js/wild2.js` the transformations

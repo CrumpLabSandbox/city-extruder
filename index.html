@@ -16,6 +16,8 @@
   #bar { position: fixed; left: 3vw; right: 3vw; bottom: calc(5vh + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; transition: opacity .6s; pointer-events: none; -webkit-user-select: none; user-select: none; }
   #bar.gone { opacity: 0; }
   #bar.gone button { pointer-events: none; }
+  #bar a { pointer-events: auto; display: inline-flex; align-items: center; font: 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1.5px solid var(--ink); padding: 0 14px; min-height: 44px; }
+  #bar.gone a { pointer-events: none; }
   #bar button { pointer-events: auto; font: 13px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: var(--ink); background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1.5px solid var(--ink); border-radius: 0; padding: 0 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #bar button:active { background: var(--ink); color: var(--paper); }
   #bar .ih-badge > button { border-radius: 0; border: 1.5px solid var(--ink); padding: 0 14px 0 8px; }
@@ -30,7 +32,7 @@
   #bar .st-pop b { font-weight: 600; }
   #bar .st-pop small { opacity: .65; font-size: 11px; }
   #bar kbd { font: inherit; opacity: .5; margin-left: 6px; }
-  @media (pointer: coarse) { #bar kbd { display: none; } #bar button { font-size: 15px; min-height: 48px; padding: 0 16px; } }
+  @media (pointer: coarse) { #bar kbd { display: none; } #bar button, #bar a { font-size: 15px; min-height: 48px; padding: 0 16px; } }
 </style>
 </head>
 <body>
@@ -44,6 +46,7 @@
   <button data-act="style" aria-haspopup="menu" aria-expanded="false">Style<kbd>S</kbd></button>
   <span id="hands-slot"></span>
   <button data-act="full">Fullscreen<kbd>F</kbd></button>
+  <a href="stats.html">Stats</a>
 </div>
 <script src="js/vendor/invisible-hands.js"></script>
 <script type="module" src="js/main.js"></script>

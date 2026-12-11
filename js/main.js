@@ -9,6 +9,7 @@ import './nyc-buildings.js';
 import './nyc-wild.js';
 import { NYC } from './nyc-world.js';
 import { STYLES, pickStyle, applyStyle } from './styles.js';
+import { countPage, countEvent } from './visits.js';
 
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d', { alpha: false });
@@ -145,22 +146,23 @@ function openPop() {
   for (const st of STYLES) {
     const b = document.createElement('button'); b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', st.id === S.id);
     b.innerHTML = `<span class="sw" style="background:${st.paper};border-color:${st.ink}"><i style="background:${st.ink}"></i><i style="background:${(st.C && st.C.gold) || st.red}"></i></span><b>${st.name}</b><small>${st.note}</small>`;
-    b.addEventListener('click', (e) => { e.stopPropagation(); if (st.id !== S.id) go(R.seed, vary, st.id); else closePop(); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (st.id !== S.id) { countEvent('style-switch'); go(R.seed, vary, st.id); } else closePop(); });
     pop.append(b);
   }
   pop.style.bottom = Math.round(innerHeight - bar.getBoundingClientRect().top + 10) + 'px';
   bar.append(pop); styleBtn.setAttribute('aria-expanded', 'true'); pop.querySelector('[aria-checked=true]')?.focus();
 }
-const nextStyle = () => STYLES[(STYLES.indexOf(S) + 1) % STYLES.length].id;
+const nextStyle = () => { countEvent('style-switch'); return STYLES[(STYLES.indexOf(S) + 1) % STYLES.length].id; };
 bar.querySelector('[data-act=vary]').firstChild.textContent = vary ? 'Variety: more' : 'Variety: less';
 const acts = {
-  pause() { paused = !paused; pauseBtn.firstChild.textContent = paused ? 'Play' : 'Pause'; },
-  slower() { speed = Math.max(0.25, speed / 1.5); },
-  faster() { speed = Math.min(8, speed * 1.5); },
-  new() { go((Math.random() * 1e6) | 0, vary); },
-  vary() { go(R.seed, !vary); },
+  pause() { countEvent('pause'); paused = !paused; pauseBtn.firstChild.textContent = paused ? 'Play' : 'Pause'; },
+  slower() { countEvent('speed'); speed = Math.max(0.25, speed / 1.5); },
+  faster() { countEvent('speed'); speed = Math.min(8, speed * 1.5); },
+  new() { countEvent('new-city'); go((Math.random() * 1e6) | 0, vary); },
+  vary() { countEvent('variety'); go(R.seed, !vary); },
   style() { if (pop) closePop(); else openPop(); },
   full() {
+    countEvent('fullscreen');
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else { const p = (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root); p?.catch?.(() => {}); }
   },
@@ -203,7 +205,7 @@ const outs = [
 if (window.InvisibleHands) {
   hands = window.InvisibleHands.create({ app: 'city-extruder', name: 'City Extruder', params: controls, outs });
   document.getElementById('hands-slot').append(hands.badge({ label: 'Hands' }));
-  hands.on('status', () => { wake(5000); });
+  hands.on('status', (st) => { wake(5000); if (st === 'on') countEvent('hands-room'); });
 }
 let lock = null;
 const keepAwake = async () => { try { if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen'); } catch {} };
@@ -219,6 +221,7 @@ window.cityExtruder = {
 };
 addEventListener('message', (e) => { const m = e.data && e.data.cityExtruder; if (m && m.set) for (const k in m.set) window.cityExtruder.set(k, m.set[k]); });
 window.__city = { R, get cpu() { return cpu; }, get lastMs() { return lastMs; }, get frames() { return frames; }, get quality() { return quality; }, set t(v) { T = v; }, get t() { return T; }, set paused(v) { paused = v; }, set speed(v) { speed = v; } };
+countPage(); countEvent('style-' + S.id);
 resize();
 document.fonts?.ready?.then(() => resize());
 requestAnimationFrame((n) => { last = n; frame(n); });
